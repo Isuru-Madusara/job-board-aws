@@ -1,8 +1,25 @@
 const express = require("express");
 const mysql = require("mysql2/promise");
+const client = require("prom-client");
 
 const app = express();
 app.use(express.json());
+client.collectDefaultMetrics();
+const requests = new client.Counter({
+  name: "http_requests_total",
+  help: "Number of API requests",
+  labelNames: ["method", "status"],
+});
+
+app.use("/api", (req, res, next) => {
+  res.on("finish", () => requests.inc({ method: req.method, status: res.statusCode }));
+  next();
+});
+
+app.get("/metrics", async (req, res) => {
+  res.set("Content-Type", client.register.contentType);
+  res.send(await client.register.metrics());
+});
 
 const db = mysql.createPool({
   host: process.env.DB_HOST,
