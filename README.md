@@ -2,7 +2,7 @@
 
 A 3-tier web application on AWS, built with Terraform and monitored with Prometheus and Grafana.
 
-![Architecture](docs/architecture.png)
+![Architecture](docs/architecture.jpeg)
 
 ## What it does
 
