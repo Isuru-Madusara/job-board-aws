@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+dnf install -y docker
+systemctl enable --now docker
+
+aws ecr get-login-password --region us-east-1 |
+  docker login --username AWS --password-stdin ${registry}
+
+docker run -d --name web --restart always -p 80:80 \
+  -e API_URL="http://${api_host}" \
+  ${registry}/jobs-web:latest
+
+docker run -d --name node-exporter --restart always --net host --pid host \
+  -v /:/host:ro,rslave quay.io/prometheus/node-exporter:v1.13.1 --path.rootfs=/host

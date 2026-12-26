@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+dnf install -y docker jq
+systemctl enable --now docker
+
+DB_PASSWORD=$(aws secretsmanager get-secret-value --region us-east-1 \
+  --secret-id "${secret_arn}" --query SecretString --output text | jq -r .password)
+
+aws ecr get-login-password --region us-east-1 |
+  docker login --username AWS --password-stdin ${registry}
+
+docker run -d --name api --restart always -p 4000:4000 \
+  -e DB_HOST="${db_host}" -e DB_USER=admin -e DB_NAME=jobs -e DB_TLS=true \
+  -e DB_PASSWORD="$DB_PASSWORD" \
+  ${registry}/jobs-api:latest
+
+docker run -d --name node-exporter --restart always --net host --pid host \
+  -v /:/host:ro,rslave quay.io/prometheus/node-exporter:v1.13.1 --path.rootfs=/host
